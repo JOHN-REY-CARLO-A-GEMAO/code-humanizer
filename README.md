@@ -19,10 +19,9 @@ humanizer), but for code instead of prose.
 - Noisy log wording, when it can be changed without breaking a contract
 - Redundant type annotations, when project tooling permits
 
-
 ## Safety checks built in
 
- **Security-aware**: preserves input validation, parameterized queries, authentication, and other security controls.
+- **Security-aware**: preserves input validation, parameterized queries, authentication, and other security controls.
 - **Test-aware**: preserves boundary cases and error behavior that tests or callers may rely on.
 - **Tooling-aware**: follows formatter, linter, and type-checker configuration.
 - **Scaffolding-aware**: preserves generated files, required notices, and metadata.
