@@ -1,64 +1,73 @@
 # code-humanizer
 
-An Agent Skill for Claude that removes the tells of AI-generated code and
-rewrites it to read like a real developer wrote it — calibrated to the
-person's actual skill level and context (student project, capstone,
-production code, personal script, etc.).
+[![skills.sh](https://skills.sh/b/JOHN-REY-CARLO-A-GEMAO/code-humanizer)](https://skills.sh/JOHN-REY-CARLO-A-GEMAO/code-humanizer)
+
+An Agent Skill for AI coding agents that helps make code clearer and more
+maintainable while preserving behavior and following the project's existing
+conventions.
 
 Modeled after [blader/humanizer](https://github.com/blader/humanizer) (text
 humanizer), but for code instead of prose.
 
 ## What it fixes
 
-- Comment spam / restating the obvious
-- Docstring spam on trivial functions
-- Over-defensive error handling
-- Generic boilerplate headers ("Author: [Your Name]")
-- Suspiciously uniform formatting and naming
-- Over-engineered abstractions for simple scripts
-- Robotic print/log messages ("Initializing process...", emoji)
-- Unnecessary type hints/annotations
-- Exhaustive edge-case handling in contexts that don't need it
-- "Rule of three" over-structuring
+- Comments or docstrings that repeat the code
+- Redundant nested error handling
+- Fabricated or unnecessary boilerplate headers
+- Style mismatches with the surrounding codebase
+- Unnecessary abstraction or repeated structure
+- Noisy log wording, when it can be changed without breaking a contract
+- Redundant type annotations, when project tooling permits
+
 
 ## Safety checks built in
 
-- **Security-aware**: under no circumstances will the skill strip, bypass, or
-  weaken critical security controls, defenses, or parameters (e.g., input
-  validation/sanitization, parameterized queries, authentication/authorization,
-  or cryptography) in the name of humanization.
-- **Autograder-aware**: if the code will run against hidden test cases
-  (Gradescope, Canvas, HackerRank, a `tests/` folder), it won't strip
-  load-bearing edge-case handling — only simplifies the phrasing.
-- **Linter-aware**: checks for `.eslintrc`, `.flake8`, `pyproject.toml`, etc.
-  before introducing natural style variance, so it won't break CI.
-- **Scaffolding-aware**: won't touch real framework-generated boilerplate
-  (Django `startapp`, Create React App, Rails, etc.) — only fake AI
-  author/date banners.
+ **Security-aware**: preserves input validation, parameterized queries, authentication, and other security controls.
+- **Test-aware**: preserves boundary cases and error behavior that tests or callers may rely on.
+- **Tooling-aware**: follows formatter, linter, and type-checker configuration.
+- **Scaffolding-aware**: preserves generated files, required notices, and metadata.
 
 ## Install
 
-Works as a [Claude Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview).
-Drop `SKILL.md` into your skills directory, or install the packaged
-`.skill` file in claude.ai / Claude Code.
+Install from [skills.sh](https://www.skills.sh/) with the Skills CLI:
+
+```sh
+npx skills add JOHN-REY-CARLO-A-GEMAO/code-humanizer
+```
+
+The Skills CLI installs this standard `SKILL.md` for a supported coding agent. The
+skill itself is plain Markdown with no runtime dependencies. For Claude-specific setup,
+see the [Claude Agent Skills documentation](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview).
 
 ## Usage
 
-Just ask Claude to humanize AI-generated code, or mention you're about to
-submit AI-assisted code for a school project and want it to read naturally.
-Works across languages (examples included for Python, PHP, JavaScript).
+Try prompts like:
 
-## Test cases
+- “Remove comments that just restate this code. Keep behavior unchanged.”
+- “Align this file with the surrounding code; preserve its API, tests, and security checks.”
 
-See `evals/evals.json` for sample prompts used to validate the skill,
-including an autograder-safety scenario.
+The skill works across languages, including Python, PHP, JavaScript, and Java.
 
-## A note on academic integrity
+## Evaluation scenarios
 
-This skill is meant to make AI-assisted code match your own voice and
-habits — not to help you misrepresent authorship where disclosure is
-required. Check your school's or workplace's AI-use policy before using it
-on graded or reviewed work.
+`evals/evals.json` contains representative prompts and expected behavior for
+security, tests, style conventions, and responsible-use boundaries. These are
+evaluation scenarios, not an automated test runner.
+
+## Responsible use
+
+Use the skill for readability and maintainability, not to conceal AI involvement
+or evade detection. Follow the disclosure and attribution rules that apply to
+your school or workplace.
+
+## Validate locally
+
+List the skill with the Skills CLI without installing it, and validate the eval JSON:
+
+```sh
+npx skills add . --list
+python -m json.tool evals/evals.json > /dev/null
+```
 
 ## License
 
