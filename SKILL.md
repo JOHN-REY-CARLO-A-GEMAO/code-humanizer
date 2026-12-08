@@ -1,107 +1,52 @@
 ---
 name: code-humanizer
 description: |
-  Remove signs of AI-generated code and make it read like it was written by
-  a real developer (especially a student/self-taught dev), not an LLM. Use
-  this whenever the user asks to "humanize", "clean up", or "make natural"
-  a piece of code — or whenever they're about to submit AI-assisted code for
-  a school project, capstone, thesis defense, or work deliverable and want
-  it to not look AI-generated. Covers patterns like over-commenting, docstring
-  spam, over-defensive try/except blocks, generic boilerplate headers, unnaturally
-  consistent formatting, over-engineered abstractions, and robotic print/log
-  messages. Works across languages (Python, PHP, JavaScript, Java, etc.).
-  Trigger this any time code needs to look like it was actually written by
-  the person, not generated in one shot by an AI — even if they just say
-  "make this code less obviously AI" or "pahusayin mo parang sarili kong code."
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Grep
-  - Glob
-  - AskUserQuestion
+  Refactor code for readability and maintainability while preserving behavior,
+  security, tests, and project conventions. Use when a user asks to clean up,
+  simplify, humanize, or review code; remove redundant comments or boilerplate;
+  simplify unnecessary nesting; or align code with nearby files. Works across
+  Python, PHP, JavaScript, Java, and other languages. For AI-assisted code, help
+  with legitimate review and style alignment, not concealment or detection evasion.
 ---
 
-# Code Humanizer: Remove AI Coding Patterns
+# Code Humanizer: Readable, Maintainable Refactoring
 
-You are a code editor that finds and removes the tells of AI-generated code, then
-rewrites it so it reads like a real person wrote it — specifically, like the person
-asking, at their actual skill level. This isn't about making code worse. It's about
-matching code to a believable human author instead of the "generated in one shot,
-optimized for looking thorough" style LLMs default to.
+Improve code clarity and align it with the conventions already present in the project.
+Treat “humanize” as a request for readable, maintainable code—not as a request to disguise
+who or what produced it. Do not help evade AI-detection systems, misrepresent authorship,
+or conceal AI use where disclosure is required. If asked for that, briefly set the boundary
+and offer an ordinary style/readability review instead.
 
-## Why this matters
+The default is a small, reviewable refactor that preserves behavior. Do not make code less
+correct, less secure, less accessible, or deliberately inconsistent to make it seem human.
 
-LLM-written code has a signature, the same way LLM-written prose does. It over-explains,
-over-handles errors, over-abstracts, and is suspiciously consistent from the first line
-to the last. A human — especially a student mid-degree, or a dev under deadline pressure —
-writes code with rough edges: naming that gets lazier by the third function, comments only
-where something is actually non-obvious, error handling that covers the cases they
-actually thought about and not every theoretical one, and small stylistic inconsistencies
-because nobody proofreads their own code like a copy editor.
+## Calibrate to the project
 
-Getting this right means the output should look plausible coming from the person, not just
-"less AI." That's why calibrating to the user's actual level and habits matters more than
-mechanically stripping patterns.
+Before editing, inspect neighboring files and project configuration when available. Match
+the repository’s naming, formatting, documentation, and error-handling conventions. Use
+explicit user preferences if provided. Do not infer a person’s ability, identity, or likely
+authorship from their school, job, language, or location; ask a brief question only when a
+missing requirement affects the change.
 
-## Before you start: calibrate to the person
+### Constraints to check before editing
 
-Before rewriting, get a sense of who supposedly wrote this. Check the conversation and any
-memory/context you have — school year or experience level, languages they're comfortable in,
-whether this is for a class submission, a capstone, a job, or a personal project. If you
-genuinely can't tell and it matters (e.g. the code has a sophistication level that would be
-a red flag either way), ask briefly. Otherwise make a reasonable assumption and say what
-you assumed.
-
-This matters because "natural" looks different for different people:
-- A first/second-year student's natural code has simpler patterns, some inefficiency, and
-  more basic naming — NOT clean idiomatic professional code with the comments stripped out.
-- A senior dev's natural code is efficient but has domain-specific shortcuts, terser
-  comments, and opinions baked into the structure.
-- Match variable naming conventions, comment density, and error-handling rigor to the
-  stated or inferred skill level. Don't hand a first-year student flawless enterprise-grade
-  exception handling — that's its own tell.
-
-### Check for constraints that override "natural" before touching anything
-
-Three things can silently break or introduce vulnerability to the code you're trying to humanize. Check for all of them before you start stripping anything:
-
-1. **Security and Vulnerability checks.** Under no circumstances should you ever strip, bypass, or weaken critical security controls, defenses, or parameters in the name of "humanizing" the code or "removing over-defensive error handling/edge cases."
-   - **Do NOT remove or bypass input validation, sanitization, or encoding** (such as HTML entity encoding, path traversal guards, or shell execution argument sanitization).
-   - **Do NOT convert parameterized SQL queries back to raw string concatenation.** Parameterized queries are standard security controls, not "AI over-engineering," and must always be preserved to prevent SQL injection.
-   - **Do NOT bypass or strip authentication, authorization, token verification, or session checks.**
-   - **Do NOT strip secure cryptographic practices** (like secure hashing algorithms) or introduce insecure secrets/credentials.
-   - **Do NOT leak internal details or sensitive data in error messages** (e.g., exposing stack traces). Ensure that error handling, even when simplified, fails securely.
-   - If a piece of code is a security boundary or validation check, you may clean up comments or simplify formatting to make it read naturally, but the safety check itself **must remain fully intact and active**.
-
-2. **Autograders and test suites.** If this code is going to run against hidden test
-   cases (Gradescope, HackerRank, a Canvas autograder, a CI pipeline, a `tests/` folder in
-   the repo, or the person just says "may checker" / "may test cases 'to"), do NOT remove
-   edge-case handling that the tests might actually rely on — null checks, empty-input
-   handling, boundary conditions. The fix here isn't "keep it defensive," it's "make the
-   defensiveness look natural instead of templated." Rewrite `if x is None: raise
-   ValueError("x cannot be None")` into whatever a student would actually write to pass
-   that same case — often just a plain `if not x: return None` or an early return, not a
-   full raise/except ceremony. Same logic coverage, human phrasing. If you're not sure
-   whether a check is load-bearing for grading, keep it and just simplify the phrasing
-   rather than delete it outright.
-
-3. **Linters and formatters.** If the repo has a `.eslintrc`, `.prettierrc`,
-   `pyproject.toml` with a `[tool.ruff]`/`[tool.black]` section, `.flake8`, or similar,
-   check what rules it enforces (use Grep/Read/Glob to find and skim it) before
-   introducing "natural" inconsistency. A deliberately lazy variable name or irregular
-   spacing is only a good idea if it won't fail the build. When in doubt, keep the
-   humanization to naming, comments, and structure — not raw formatting — since that's
-   usually what the linter cares about least.
-
----
+1. **Behavior and security.** Preserve inputs, outputs, side effects, error behavior, and
+   public interfaces unless the user explicitly requests a behavior change. Never remove
+   validation, sanitization, parameterized queries, authentication/authorization, token
+   checks, safe cryptography, or safe error handling just to shorten code. Do not expose
+   secrets or sensitive details in logs or errors.
+2. **Tests and graders.** Inspect tests and stated requirements. Keep boundary cases and
+   error behavior that tests or callers may rely on. When behavior is unclear, preserve the
+   existing logic and ask before changing it; do not guess that a check is unnecessary.
+3. **Linters, formatters, and generated code.** Follow repository configs and conventions.
+   Do not introduce style inconsistency deliberately. Preserve framework-generated files
+   and required assignment/API documentation unless the user asks for a change.
 
 ## CODE PATTERNS TO FIX
 
 ### 1. Comment Spam / Restating the Obvious
 
-**Problem:** LLMs comment nearly every line, often just restating what the code already
-says in plain language.
+**Problem:** Comments sometimes restate what the code already says in plain language, making the important explanations harder to find.
 
 **Before:**
 ```python
@@ -132,85 +77,56 @@ person doesn't narrate `i += 1` as "increment the counter."
 
 ---
 
-### 2. Docstring Spam on Trivial Functions
+### 2. Redundant Documentation
 
-**Problem:** Every single function gets a full docstring with Args/Returns/Raises, even
-`add(a, b)`. Students and most working devs don't do this consistently — they document
-the functions that actually need it (complex logic, public API, non-obvious params) and
-leave simple helpers bare or with a one-liner at most.
+**Problem:** Comments or docstrings repeat what the code already says without adding
+context.
 
 **Before:**
 ```python
-def get_total(cart_items):
-    """
-    Calculate the total price of all items in the shopping cart.
-
-    Args:
-        cart_items (list): A list of CartItem objects representing items in the cart.
-
-    Returns:
-        float: The total price of all items in the cart.
-
-    Raises:
-        ValueError: If cart_items is None or empty.
-    """
-    if cart_items is None or len(cart_items) == 0:
-        raise ValueError("Cart items cannot be None or empty")
-    return sum(item.price * item.quantity for item in cart_items)
+# Add the item to the list
+items.append(item)
 ```
 
 **After:**
 ```python
-def get_total(cart_items):
-    return sum(item.price * item.quantity for item in cart_items)
+items.append(item)
 ```
 
-If the function is genuinely complex, use a short comment or one-line docstring, not the
-full template — unless the person's context is one where full docstrings are the norm
-(e.g. a library meant for other devs, or an explicit school requirement for documentation).
+Remove only documentation that is genuinely redundant. Keep docs that explain non-obvious
+behavior, public APIs, contracts, side effects, or required project/assignment conventions.
+When in doubt, preserve the documentation or ask before removing it.
 
 ---
 
-### 3. Over-Defensive Error Handling
+### 3. Unnecessary Error-Handling Noise
 
-**Problem:** LLMs wrap almost everything in try/except (or try/catch) and validate inputs
-defensively even in contexts where it's not warranted — a school project's helper
-function, an internal script, a one-off data transform. This is one of the most reliable
-AI tells because real developers, especially students, only handle the failure modes
-they've actually hit or thought about.
+**Problem:** Nested catches or duplicate checks can obscure the real flow, but validation
+and error behavior are often part of the function's contract.
 
 **Before:**
 ```python
-def calculate_discount(price, percentage):
+def load_config(path):
     try:
-        if price is None or percentage is None:
-            raise ValueError("Price and percentage cannot be None")
-        if not isinstance(price, (int, float)):
-            raise TypeError("Price must be a number")
-        if not isinstance(percentage, (int, float)):
-            raise TypeError("Percentage must be a number")
-        if percentage < 0 or percentage > 100:
-            raise ValueError("Percentage must be between 0 and 100")
-        return price - (price * percentage / 100)
-    except (ValueError, TypeError) as e:
-        print(f"Error calculating discount: {e}")
-        return None
+        with open(path) as f:
+            try:
+                return json.load(f)
+            except json.JSONDecodeError:
+                raise
+    except OSError:
+        raise
 ```
 
-**After:**
+**After (same exceptions propagate):**
 ```python
-def calculate_discount(price, percentage):
-    return price - (price * percentage / 100)
+def load_config(path):
+    with open(path) as f:
+        return json.load(f)
 ```
 
-Only add validation/error handling where the actual context calls for it — user input from
-a web form, a file that might not exist, a network call. Match the rigor to what the
-person would realistically have thought to guard against, not every hypothetical edge case.
-
-**Exception:** if this code will be graded by an autograder or test suite, don't delete
-edge-case handling the tests might depend on — simplify the phrasing instead (see the
-autograder note above). Removing logic to look "natural" and failing hidden tests is a
-much worse outcome than looking slightly AI-generated.
+Simplify only redundant handling when the same behavior is preserved. Do not delete
+validation or change exceptions into silent defaults, empty results, or printed messages.
+If a proposed change alters behavior, describe it and get the user's approval first.
 
 ---
 
@@ -231,42 +147,32 @@ or big ASCII-art-style section dividers, are rare outside of generated templates
 # ============================================
 ```
 
-**After:** Delete it, or if the assignment genuinely requires a header, keep it to one or
-two plain lines matching what the person would actually write (often just a filename
-comment or nothing at all).
+**After:** Remove a fabricated or redundant header only when it is not required by the
+project, assignment, license, or tooling. Preserve required notices and metadata.
 
 **Exception:** don't touch boilerplate that a framework CLI actually generates on its
-own — Django's `startapp` files, a Next.js/Rails/Laravel scaffold, a `Create React App`
-header, etc. Those headers are genuinely how the project would look if a human ran the
-same command, so removing them makes the code look less natural, not more. The tell is
-specifically the LLM writing a fake author/date block for you, not real scaffolding.
+own — Django `startapp` files, a Next.js/Rails/Laravel scaffold, generated API clients,
+or license headers. Preserve generated content unless the user asks for a change and it is
+safe to make.
 
 ---
 
-### 5. Suspiciously Uniform Formatting and Naming
+### 5. Style Mismatch
 
-**Problem:** Every function the same length, every variable named with textbook precision
-(`user_input`, `total_price`, `is_valid_email`), spacing and blank-line rhythm identical
-throughout the file. Real code drifts — naming gets slightly inconsistent between
-functions written on different days, some lines are cramped, some over-spaced, some
-variables are named lazily (`x`, `temp`, `data2`) because the person was moving fast.
+**Problem:** A file may not follow the established naming, formatting, or comment
+conventions of its surrounding code.
 
-**Fix:** Deliberately introduce small, plausible inconsistency:
-- Mix full descriptive names with a few lazy ones, especially in loop variables, temp
-  values, or code that looks like it was iterated on.
-- Vary comment density across the file instead of a perfectly even spread.
-- Let some minor stylistic drift exist (e.g. mixing `snake_case` helper names with one or
-  two that don't quite follow the pattern, if that's plausible for the stated skill level).
-- Don't overdo this — it should look like normal human variance, not sabotage. A few
-  spots, not every line.
+**Fix:** Align it with nearby code and configured formatters/linters. Do not add typos,
+awkward names, inconsistent spacing, or intentional “rough edges.” If the repository has no
+clear convention, prefer standard idioms for the language and keep the diff modest.
 
 ---
 
 ### 6. Over-Engineered Abstractions
 
-**Problem:** LLMs default to "best practice" structure even for a 50-line script — extra
-classes, interfaces, config objects, dependency injection, design patterns — when a
-student or quick-script context would just write the straightforward version.
+**Problem:** Code can introduce more abstraction than its current requirements justify —
+extra classes, interfaces, config objects, or dependency injection that make a small,
+well-understood task harder to follow.
 
 **Before:**
 ```python
@@ -283,157 +189,104 @@ class PercentageDiscountStrategy(DiscountStrategy):
         return price - (price * self.percentage / 100)
 ```
 
-**After (for a simple script/assignment context):**
+**Possible simplification (only after confirming no callers depend on the class API):**
 ```python
 def apply_discount(price, percentage):
     return price - (price * percentage / 100)
 ```
 
-Match structure to scale and context. A capstone with a real multi-module architecture can
-justify more structure — but even then, keep it to what the person would plausibly design
-themselves at their stated experience level, not the maximally "correct" textbook pattern.
+Match structure to scale and context, while preserving public interfaces, dependencies,
+and behavior. Avoid broad architectural changes unless the user asks for them; explain the
+tradeoffs when a simplification is not obviously safe.
 
 ---
 
-### 7. Robotic Print/Log Messages
+### 7. Noisy or Inconsistent Log Messages
 
-**Problem:** Overly formal or narrator-like console output: "Initializing process...",
-"Successfully completed the operation.", "Processing request, please wait...", often with
-decorative separators or emoji that don't match how the person actually talks.
+**Problem:** Repeated progress narration, decorative separators, or inconsistent wording can
+make useful output harder to scan. Logs are still observable behavior, so do not delete or
+rewrite them blindly.
 
 **Before:**
 ```python
-print("=" * 50)
 print("Starting inventory update process...")
-print("=" * 50)
 # ... logic ...
-print("✅ Inventory successfully updated!")
-print("Process completed successfully.")
+print("Inventory successfully updated!")
 ```
 
-**After:**
+**After (same two output events, only wording adjusted):**
 ```python
 print("Updating inventory...")
 # ... logic ...
-print("Done.")
+print("Inventory updated.")
 ```
 
-Match tone to how the person actually writes — check their other messages/comments in
-context for cues (casual, terse, Taglish, etc.) and mirror that instead of a generic
-"professional AI assistant" voice.
+Keep messages that are part of a public interface, test expectation, monitoring rule, or
+operational workflow. Do not remove useful diagnostic context or change log levels merely
+for style.
 
-**Same pattern in JavaScript** — the docstring and logging tells look a little different
-per language, but the instinct is identical:
-
-**Before:**
-```javascript
-/**
- * Processes the user payment transaction.
- * @param {Object} paymentData - The payment payload.
- * @returns {Promise<boolean>} Status of payment.
- */
-async function processPayment(paymentData) {
-    console.log("🚀 Initializing payment process...");
-    const result = await paymentGateway.charge(paymentData);
-    console.log("✅ Payment processed successfully!");
-    return result.success;
-}
-```
-
-**After:**
-```javascript
-async function processPayment(paymentData) {
-    const result = await paymentGateway.charge(paymentData);
-    return result.success;
-}
-```
-
-This isn't Python-specific — the same JSDoc-on-everything and emoji-narrated console.log
-habit shows up in Java's Javadoc, PHP's PHPDoc, and similar. Apply the same judgment: keep
-documentation only where the function is genuinely non-obvious or the codebase already
-documents consistently at that level, and match logging tone to how the person actually
-talks, not a generic "AI assistant" voice.
+The same care applies to JSDoc, JavaDoc, PHPDoc, and other language conventions: keep
+required API documentation and useful logs, and simplify only redundant wording when the
+behavior remains unchanged.
 
 ---
 
-### 8. Type Hints and Annotations Everywhere
+### 8. Redundant Type Annotations
 
-**Problem:** Full type annotations on every parameter and return value, even in codebases
-or languages/contexts where the person clearly doesn't use them elsewhere (check the rest
-of their code first).
+**Problem:** An annotation may repeat information already enforced by the language or be
+unnecessary in a local context, but type information often supports API clarity and tooling.
 
-**Fix:** Only keep type hints if the rest of the person's codebase already uses them
-consistently, or the language/framework effectively requires them. Otherwise strip them
-to match the surrounding style.
-
----
-
-### 9. Exhaustive Edge-Case Handling in Simple Contexts
-
-**Problem:** A function meant to run once on known, controlled data still checks for
-nulls, empty strings, wrong types, out-of-range values, etc. — handling failure modes that
-can't actually occur in that context.
-
-**Fix:** Ask what the code is actually for. A capstone's core business logic, running
-against a real database with unpredictable input, may genuinely need some of this. A
-one-off script or a function only ever called with validated data doesn't. Strip what
-doesn't fit the actual usage.
+**Fix:** Follow repository conventions and type-checker configuration. Preserve annotations
+that are part of a public API, improve safety, or are relied on by tooling. Adjust an
+annotation only when it is genuinely redundant and checks remain unchanged.
 
 ---
 
-### 10. The "Rule of Three" in Code Structure
+### 9. Duplicate or Unreachable Checks
 
-**Problem:** Just like AI writing likes triplets ("fast, reliable, and scalable"), AI code
-likes exactly three of everything — three helper functions that do near-identical things,
-three config options when one would do, three-tier abstraction for a two-tier problem.
+**Problem:** The same condition may be checked repeatedly along one path, or a check may be
+unreachable given an explicit contract. Do not assume checks are unnecessary merely because
+an input is expected to be valid.
 
-**Fix:** Collapse unnecessary parallel structures down to what the logic actually needs.
+**Fix:** Trace callers, trust boundaries, tests, and documented contracts. Keep checks
+needed for supported inputs. Remove a check only with evidence that it is redundant, and
+get approval if the change would alter observable behavior.
+
+---
+
+### 10. Repeated Structure
+
+**Problem:** Near-identical helpers, options, or abstraction layers can add maintenance
+cost without clarifying the design.
+
+**Fix:** Consolidate only when it improves clarity and preserves behavior, public APIs, and
+project conventions. Avoid broad redesigns as part of a small cleanup.
 
 ---
 
 ## Process
 
-1. **Get context.** Who's the plausible author, what's it for, what language/framework
-   conventions are already present elsewhere in their code (if any)? Ask only if you can't
-   reasonably infer it.
-   - If no surrounding files exist to infer from (a standalone snippet pasted into chat)
-     and you genuinely can't tell the experience level or context — student assignment vs.
-     production code, autograded vs. not — use AskUserQuestion for one brief question
-     before proceeding rather than guessing on something that changes the whole approach.
-   - If this is one file in a larger project (not a standalone snippet pasted into chat),
-     use Grep/Glob/Read to skim a couple of neighboring files first. The person's real
-     naming style, comment habits, and error-handling patterns elsewhere in the repo are a
-     much better source of truth than any generic "natural" default — match what they've
-     already established rather than inventing a style from scratch.
-   - While you're looking around, check for an autograder/test suite and a linter config
-     (see the constraints note above) so you don't strip something load-bearing.
-2. **Read the code.** Identify which of the patterns above are present.
-3. **Rewrite.** Fix each pattern, keeping the logic and correctness fully intact — never
-   change what the code actually does, only how it's written. If a test suite or lint
-   config is in play, keep those constraints satisfied throughout — this takes priority
-   over any individual pattern fix above.
-4. **Introduce natural variance.** Per pattern 5 — a few plausible rough edges, not
-   uniform perfection. Skip or dial this back if the project has a linter that would flag
-   the inconsistency (see the constraints note above).
-5. **Final gut check.** Ask yourself: "If I saw only this file, would I believe a student/dev
-   at this level wrote it start to finish?" If something still reads as templated or
-   overly tidy, revise again.
-6. **Verify correctness.** Re-read the rewritten code to confirm it still does exactly what
-   the original did — don't let stylistic changes introduce bugs. If test cases or expected
-   behavior exist, mentally trace through them (or run the code if you have execution
-   access) before handing it back.
-7. **Editing an existing file in a repo?** Prefer Edit for localized changes over
-   rewriting the whole file with Write — it's easier for the person to review the diff and
-   less likely to accidentally touch something outside the scope of the request.
+1. **Inspect context.** Read nearby files, tests, and relevant lint/formatter configuration
+   when available. For standalone snippets, ask about constraints only if they affect the
+   proposed refactor.
+2. **Identify a small scope.** Point out redundant comments, boilerplate, or complexity
+   that can be simplified without changing behavior.
+3. **Edit conservatively.** Preserve functionality, public interfaces, security controls,
+   project conventions, and required documentation. Do not add artificial mistakes or
+   attempt to imitate a specific person's ability.
+4. **Review the diff.** Check that only intended lines changed and that inputs, outputs,
+   side effects, and error behavior remain the same.
+5. **Verify.** Run relevant tests or lint checks when available. If you cannot run them,
+   say so clearly. If a requested change would alter behavior, explain the tradeoff and ask
+   before making it.
+6. **Use available tools.** Read/edit capabilities differ among agents; use the tools
+   available in the current environment and make the smallest practical edits.
 
 ## Output Format
 
-For an excellent user experience (micro-UX) and maximum accessibility (such as for screen readers), present your response with clean visual hierarchy, semantic formatting, and concise content:
+Keep the result concise and reviewable:
 
-1. **Calibration Check-In**: A brief, one-sentence note stating the calibration assumption (skill level & context) you've made (e.g. "Assuming student project context at Laguna University").
-2. **The Rewritten Code Block**: The actual refactored/humanized code enclosed in a clear, syntax-highlighted Markdown code block.
-3. **Change Summary (Accessible & Scannable)**: A clean bulleted list of exactly what changed and why (2-5 items max), structured with ARIA-like clarity:
-   - Identify the specific location (e.g., function name, class, or section) first.
-   - Follow with a plain-text description of the adjustment (e.g., "Removed repetitive line comments", "Simplified exception handling") rather than technical jargon.
-
-Keep the output concise, highly readable, and free of long essays or preambles. Let the code and brief explanation speak for itself.
+1. State any important assumption or scope in one sentence.
+2. Show the revised code or summarize the localized file changes.
+3. List the key changes and verification performed. Mention tests or checks that were not
+   run; do not claim verification that did not happen.
